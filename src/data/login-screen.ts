@@ -1,0 +1,197 @@
+import type { ScreenDocument } from "@/types/screen";
+
+export const loginScreen: ScreenDocument = {
+  id: "login-screen",
+  title: "로그인",
+  description:
+    "사용자가 이메일과 비밀번호로 서비스에 로그인하는 화면입니다. 로그인 성공 시 대시보드로 이동하며, 실패 시 입력 정보 확인을 안내합니다.",
+  layout: {
+    canvasMode: "panel",
+    type: "centered",
+    backgroundColor: "#f1f5f9",
+    contentBackgroundColor: "#ffffff",
+    maxWidth: "448px",
+    padding: "40px",
+    gap: "20px",
+    contentBorderRadius: "16px",
+    contentShadow: "0 18px 50px rgba(15, 23, 42, 0.08)",
+  },
+  components: [
+    {
+      id: "brand-mark",
+      type: "text",
+      name: "브랜드 심볼",
+      label: "F",
+      style: {
+        width: "40px",
+        height: "40px",
+        color: "#ffffff",
+        backgroundColor: "#2563eb",
+        borderRadius: "12px",
+        fontSize: "18px",
+        fontWeight: "700",
+        textAlign: "center",
+        margin: "0 0 12px 0",
+      },
+      description: {
+        purpose: "서비스의 브랜드를 표시합니다.",
+        action: "사용자에게 현재 서비스를 인지시킵니다.",
+      },
+    },
+    {
+      id: "login-title",
+      type: "text",
+      name: "로그인 제목",
+      label: "다시 만나서 반가워요",
+      style: {
+        color: "#0f172a",
+        fontSize: "24px",
+        fontWeight: "700",
+        margin: "0",
+      },
+      description: {
+        purpose: "로그인 화면의 주요 제목을 표시합니다.",
+        action: "사용자에게 현재 화면의 목적을 전달합니다.",
+      },
+    },
+    {
+      id: "login-subtitle",
+      type: "text",
+      name: "로그인 안내 문구",
+      label: "계정에 로그인하고 작업을 계속하세요.",
+      style: {
+        color: "#64748b",
+        fontSize: "14px",
+        margin: "-10px 0 8px 0",
+      },
+      description: {
+        purpose: "로그인 화면의 보조 안내를 제공합니다.",
+        action: "사용자가 필요한 행동을 이해하도록 돕습니다.",
+      },
+    },
+    {
+      id: "email-input",
+      type: "input",
+      name: "이메일 입력",
+      label: "이메일",
+      placeholder: "name@example.com",
+      inputType: "email",
+      style: {
+        width: "100%",
+        height: "44px",
+        color: "#334155",
+        backgroundColor: "#ffffff",
+        borderColor: "#cbd5e1",
+        borderWidth: "1px",
+        borderRadius: "8px",
+        padding: "0 12px",
+        fontSize: "14px",
+      },
+      description: {
+        purpose: "사용자 이메일을 입력받습니다.",
+        action: "입력한 이메일을 로그인 요청에 사용합니다.",
+        validation: "필수값이며 이메일 형식인지 확인합니다.",
+      },
+    },
+    {
+      id: "password-input",
+      type: "input",
+      name: "비밀번호 입력",
+      label: "비밀번호",
+      placeholder: "8자 이상 입력하세요",
+      inputType: "password",
+      style: {
+        width: "100%",
+        height: "44px",
+        color: "#334155",
+        backgroundColor: "#ffffff",
+        borderColor: "#cbd5e1",
+        borderWidth: "1px",
+        borderRadius: "8px",
+        padding: "0 12px",
+        fontSize: "14px",
+      },
+      description: {
+        purpose: "사용자 비밀번호를 입력받습니다.",
+        action: "입력한 비밀번호를 로그인 요청에 사용합니다.",
+        validation: "필수값이며 8자 이상인지 확인합니다.",
+      },
+    },
+    {
+      id: "login-button",
+      type: "button",
+      name: "로그인 버튼",
+      label: "로그인",
+      style: {
+        width: "100%",
+        height: "44px",
+        color: "#ffffff",
+        backgroundColor: "#2563eb",
+        borderRadius: "8px",
+        fontSize: "14px",
+        fontWeight: "600",
+        textAlign: "center",
+      },
+      description: {
+        purpose: "사용자의 로그인을 요청합니다.",
+        action: "입력값을 검증한 뒤 로그인 API를 호출합니다.",
+        validation:
+          "필수 입력값이 비어 있거나 형식이 올바르지 않으면 각 입력창 하단에 오류 문구를 표시합니다.",
+      },
+    },
+    {
+      id: "signup-link",
+      type: "link",
+      name: "회원가입 링크",
+      label: "회원가입",
+      prefix: "계정이 없으신가요?",
+      style: {
+        color: "#2563eb",
+        fontSize: "12px",
+        fontWeight: "600",
+        textAlign: "center",
+      },
+      description: {
+        purpose: "계정이 없는 사용자를 회원가입 화면으로 안내합니다.",
+        action: "선택하면 회원가입 화면으로 이동합니다.",
+      },
+    },
+  ],
+};
+
+loginScreen.root = {
+  id: "login-root",
+  type: "group",
+  name: "로그인 화면 루트",
+  props: {},
+  style: {},
+  spec: {
+    include: false,
+    purpose: "로그인 화면의 컴포넌트를 묶습니다.",
+    action: "하위 컴포넌트를 순서대로 배치합니다.",
+  },
+  children: loginScreen.components!.map((component) => ({
+    id: component.id,
+    type: component.type,
+    name: component.name,
+    props: {
+      label: component.label,
+      placeholder: component.placeholder,
+      inputType: component.inputType,
+      prefix: component.prefix,
+      imageUrl: component.imageUrl,
+      alt: component.alt,
+    },
+    style: { ...component.style },
+    spec: {
+      include:
+        component.documentation?.include ??
+        ["input", "button", "link", "card"].includes(component.type),
+      group: component.documentation?.group,
+      priority: component.documentation?.priority,
+      purpose: component.description.purpose,
+      action: component.description.action,
+      validation: component.description.validation,
+    },
+  })),
+};
