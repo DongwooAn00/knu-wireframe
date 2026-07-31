@@ -26,7 +26,8 @@ import {
 } from "@/lib/screen-tree";
 import { ComponentPanel } from "./ComponentPanel";
 import { LayoutSettingsDialog } from "./LayoutSettingsDialog";
-import { JsonImportDialog } from "./JsonImportDialog";
+import { HtmlCodeDialog } from "./HtmlCodeDialog";
+import { HtmlSpecPanel } from "./HtmlSpecPanel";
 import { AiPromptDialog } from "./AiPromptDialog";
 import { buildScreenGenerationPrompt } from "@/lib/screen-ai-prompt";
 import { PromptInput } from "./PromptInput";
@@ -34,6 +35,11 @@ import { ScreenDescription } from "./ScreenDescription";
 import { ScreenNavigator } from "./ScreenNavigator";
 import { ScreenPreview } from "./ScreenPreview";
 import { ExportDialog } from "@/components/export/ExportDialog";
+import {
+  createBlankScreenHtml,
+  extractHtmlScreenSpecs,
+  updateHtmlScreenSpec,
+} from "@/lib/html-screen";
 
 interface EditorLayoutProps {
   projectId: string;
@@ -73,7 +79,7 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [isLayoutSettingsOpen, setIsLayoutSettingsOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
-  const [isJsonImportOpen, setIsJsonImportOpen] = useState(false);
+  const [isHtmlCodeOpen, setIsHtmlCodeOpen] = useState(false);
   const [aiRequestPrompt, setAiRequestPrompt] = useState("");
 
   function handleSubmit() {
@@ -186,6 +192,13 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
 
   function selectScreen(screenId: string) {
     const nextScreen = project?.screens.find(({ id }) => id === screenId);
+    if (nextScreen?.renderMode === "html") {
+      setActiveScreenId(screenId);
+      setSelectedComponentId(
+        extractHtmlScreenSpecs(nextScreen.html ?? "")[0]?.id ?? "",
+      );
+      return;
+    }
     const nodes = flattenScreenNodes(nextScreen?.root);
     setActiveScreenId(screenId);
     setSelectedComponentId(
@@ -207,6 +220,10 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
       canvasMode,
     );
     setActiveScreenId(newScreen.id);
+    if (newScreen.renderMode === "html") {
+      setSelectedComponentId("");
+      return;
+    }
     const nodes = flattenScreenNodes(newScreen.root);
     setSelectedComponentId(
       nodes.find(({ type }) => type === "button")?.id ??
@@ -253,10 +270,10 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setIsJsonImportOpen(true)}
+              onClick={() => setIsHtmlCodeOpen(true)}
               className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
             >
-              JSON 테스트
+              HTML 편집
             </button>
             <button
               type="button"
@@ -304,16 +321,30 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
           selectedComponentId={selectedComponentId}
           onSelectComponent={setSelectedComponentId}
         />
-        <ComponentPanel
-          root={ensureScreenRoot(screen)}
-          selectedComponentId={selectedComponentId}
-          onSelectComponent={setSelectedComponentId}
-          onUpdateComponent={updateComponent}
-          onUpdateNodeProps={updateNodeProps}
-          onUpdateDescription={updateComponentDescription}
-          onUpdateStyle={updateComponentStyle}
-          onUpdateDocumentation={updateComponentDocumentation}
-        />
+        {screen.renderMode === "html" && screen.html ? (
+          <HtmlSpecPanel
+            html={screen.html}
+            selectedSpecId={selectedComponentId}
+            onSelectSpec={setSelectedComponentId}
+            onUpdateSpec={(id, field, value) =>
+              persistScreen({
+                ...screen,
+                html: updateHtmlScreenSpec(screen.html ?? "", id, field, value),
+              })
+            }
+          />
+        ) : (
+          <ComponentPanel
+            root={ensureScreenRoot(screen)}
+            selectedComponentId={selectedComponentId}
+            onSelectComponent={setSelectedComponentId}
+            onUpdateComponent={updateComponent}
+            onUpdateNodeProps={updateNodeProps}
+            onUpdateDescription={updateComponentDescription}
+            onUpdateStyle={updateComponentStyle}
+            onUpdateDocumentation={updateComponentDocumentation}
+          />
+        )}
         <div className="lg:col-span-2">
           <ScreenDescription
             description={screen.description}
@@ -340,26 +371,24 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
         />
       )}
 
-      {isJsonImportOpen && (
-        <JsonImportDialog
-          screen={screen}
-          onApply={(nextScreen) => {
-            persistScreen(nextScreen);
-            const nodes = flattenScreenNodes(nextScreen.root);
-            setSelectedComponentId(
-              nodes.find(({ type }) => type === "button")?.id ??
-                nodes[0]?.id ??
-                "",
-            );
+      {isHtmlCodeOpen && (
+        <HtmlCodeDialog
+          html={
+            screen.html ??
+            createBlankScreenHtml(screen.title, screen.layout.canvasMode)
+          }
+          onApply={(html) => {
+            persistScreen({ ...screen, renderMode: "html", html });
+            setSelectedComponentId(extractHtmlScreenSpecs(html)[0]?.id ?? "");
           }}
-          onClose={() => setIsJsonImportOpen(false)}
+          onClose={() => setIsHtmlCodeOpen(false)}
         />
       )}
 
       {aiRequestPrompt && (
         <AiPromptDialog
           prompt={aiRequestPrompt}
-          onOpenJson={() => setIsJsonImportOpen(true)}
+          onOpenHtml={() => setIsHtmlCodeOpen(true)}
           onClose={() => setAiRequestPrompt("")}
         />
       )}

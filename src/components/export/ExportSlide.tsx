@@ -8,6 +8,10 @@ import {
   ensureScreenRoot,
   getDocumentedScreenNodes,
 } from "@/lib/screen-tree";
+import {
+  extractHtmlScreenSpecs,
+  type HtmlScreenSpec,
+} from "@/lib/html-screen";
 
 interface ExportSlideProps {
   project: ProjectDocument;
@@ -20,9 +24,10 @@ export function ExportSlide({
   screen,
   pageNumber,
 }: ExportSlideProps) {
-  const documentedComponents = getDocumentedScreenNodes(
-    ensureScreenRoot(screen),
-  );
+  const documentedComponents =
+    screen.renderMode === "html" && screen.html
+      ? extractHtmlScreenSpecs(screen.html)
+      : getDocumentedScreenNodes(ensureScreenRoot(screen));
   const componentNumbers = Object.fromEntries(
     documentedComponents.map((component, index) => [component.id, index + 1]),
   );
@@ -100,7 +105,7 @@ export function ExportSlide({
 interface ComponentDetailSlideProps {
   project: ProjectDocument;
   screen: ScreenDocument;
-  components: ScreenNode[];
+  components: Array<ScreenNode | HtmlScreenSpec>;
   componentOffset: number;
   pageNumber: number;
   detailPage: number;
@@ -149,17 +154,17 @@ export function ComponentDetailSlide({
             <div className="pr-4">
               <p className="font-bold text-slate-800">{component.name}</p>
               <p className="mt-1 text-[8px] font-semibold text-slate-400 uppercase">
-                {component.type}
+                {"tagName" in component ? component.tagName : component.type}
               </p>
             </div>
             <p className="border-l border-slate-100 px-4 text-slate-600">
-              {component.spec.purpose || "-"}
+              {getComponentField(component, "purpose") || "-"}
             </p>
             <p className="border-l border-slate-100 px-4 text-slate-600">
-              {component.spec.action || "-"}
+              {getComponentField(component, "action") || "-"}
             </p>
             <p className="border-l border-slate-100 px-4 text-slate-600">
-              {component.spec.validation || "-"}
+              {getComponentField(component, "validation") || "-"}
             </p>
           </div>
         ))}
@@ -170,6 +175,13 @@ export function ComponentDetailSlide({
       </p>
     </article>
   );
+}
+
+function getComponentField(
+  component: ScreenNode | HtmlScreenSpec,
+  field: "purpose" | "action" | "validation",
+) {
+  return "tagName" in component ? component[field] : component.spec[field];
 }
 
 interface SlideHeaderProps {

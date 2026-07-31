@@ -1,125 +1,39 @@
 import type { ScreenDocument } from "@/types/screen";
 
-export const SCREEN_DOCUMENT_JSON_SCHEMA = {
-  $schema: "https://json-schema.org/draft/2020-12/schema",
-  title: "ScreenDocument AI Response",
-  type: "object",
-  additionalProperties: false,
-  required: ["title", "description", "layout", "root"],
-  properties: {
-    title: { type: "string", minLength: 1 },
-    description: { type: "string", minLength: 1 },
-    layout: {
-      type: "object",
-      additionalProperties: false,
-      required: [
-        "canvasMode",
-        "type",
-        "backgroundColor",
-        "contentBackgroundColor",
-        "maxWidth",
-        "padding",
-        "gap",
-        "contentBorderRadius",
-        "contentShadow",
-      ],
-      properties: {
-        canvasMode: { enum: ["panel", "fullscreen"] },
-        type: { enum: ["centered", "stack", "grid"] },
-        backgroundColor: { type: "string" },
-        contentBackgroundColor: { type: "string" },
-        maxWidth: { type: "string" },
-        padding: { type: "string" },
-        gap: { type: "string" },
-        contentBorderRadius: { type: "string" },
-        contentShadow: { type: "string" },
-      },
-    },
-    root: { $ref: "#/$defs/node" },
-  },
-  $defs: {
-    node: {
-      type: "object",
-      additionalProperties: false,
-      required: ["id", "type", "name", "props", "style", "spec"],
-      properties: {
-        id: { type: "string", minLength: 1 },
-        type: {
-          enum: [
-            "text",
-            "input",
-            "button",
-            "link",
-            "image",
-            "card",
-            "page",
-            "section",
-            "group",
-            "stack",
-            "grid",
-            "two-column",
-            "panel",
-            "form-row",
-            "select",
-            "text-input",
-            "filter-panel",
-            "rich-editor",
-            "file-upload",
-            "data-table",
-            "toolbar",
-          ],
-        },
-        name: { type: "string", minLength: 1 },
-        props: { type: "object" },
-        style: { type: "object" },
-        spec: {
-          type: "object",
-          additionalProperties: false,
-          required: ["include", "purpose", "action"],
-          properties: {
-            include: { type: "boolean" },
-            purpose: { type: "string", minLength: 1 },
-            action: { type: "string", minLength: 1 },
-            validation: { type: "string" },
-            group: { type: "string" },
-            priority: { enum: ["primary", "secondary"] },
-          },
-        },
-        children: {
-          type: "array",
-          items: { $ref: "#/$defs/node" },
-        },
-      },
-    },
-  },
-} as const;
-
 export function buildScreenGenerationPrompt(
   request: string,
   currentScreen: ScreenDocument,
 ): string {
+  const currentHtml =
+    currentScreen.renderMode === "html" && currentScreen.html
+      ? currentScreen.html
+      : "<!-- 기존 화면은 레거시 형식이므로 새 HTML 문서를 작성하세요. -->";
+
   return `당신은 대학 내부 서비스의 화면설계서를 만드는 UI 설계 AI입니다.
 
 사용자 요청:
 ${request.trim()}
 
 작성 규칙:
-1. 응답은 설명이나 Markdown 코드 블록 없이 JSON 객체 하나만 출력합니다.
-2. 아래 JSON Schema를 반드시 만족해야 합니다.
-3. 모든 노드 id는 영문 소문자 kebab-case로 만들고 화면 안에서 중복되지 않게 합니다.
-4. page, section, group, stack, grid 같은 레이아웃 노드로 화면 계층을 표현합니다.
-5. 기능 설명이 필요한 노드는 spec.include를 true로 설정합니다.
-6. purpose는 컴포넌트의 목적, action은 사용자 조작 후 동작을 한국어로 작성합니다.
-7. 입력 요소에는 validation을 작성합니다.
-8. 실제 API 호출이나 백엔드 구현은 만들지 말고 화면과 기능 명세만 설계합니다.
-9. CSS 크기 값은 "16px", "100%", "1fr"처럼 단위를 포함한 문자열로 작성합니다.
-10. 현재 화면은 참고만 하고 사용자 요청에 맞춰 전체 JSON을 반환합니다.
+1. 설명이나 Markdown 코드 블록 없이 완성된 HTML 문서 하나만 출력합니다.
+2. <!doctype html>, html, head, body를 모두 포함합니다.
+3. CSS는 head의 style 태그 안에 작성하고 외부 라이브러리는 사용하지 않습니다.
+4. JavaScript, script 태그, 인라인 이벤트 속성은 사용하지 않습니다.
+5. 화면 너비는 반응형으로 작성하고 모든 요소에 box-sizing: border-box를 적용합니다.
+6. 대학 행정 서비스에 맞는 간결하고 전문적인 디자인을 사용합니다.
+7. 주요 버튼, 입력창, 표, 필터 등 기능 명세가 필요한 요소에는 아래 속성을 추가합니다.
+   - data-spec-id: 화면 안에서 고유한 영문 kebab-case ID
+   - data-spec-name: 기능 이름
+   - data-spec-purpose: 기능 목적
+   - data-spec-action: 사용자 조작 후 동작
+   - data-spec-validation: 유효성 및 예외 처리
+8. 화면설계서이므로 실제 백엔드 호출은 구현하지 않습니다.
+9. 수정 요청이면 기존 HTML의 좋은 부분을 유지하면서 요청한 부분을 반영합니다.
+10. 결과는 브라우저에서 단독으로 열 수 있는 HTML이어야 합니다.
 
-현재 화면 정보:
-- 제목: ${currentScreen.title}
-- 화면 형태: ${currentScreen.layout.canvasMode}
-- 레이아웃: ${currentScreen.layout.type}
+현재 화면 제목: ${currentScreen.title}
+현재 화면 형태: ${currentScreen.layout.canvasMode}
 
-JSON Schema:
-${JSON.stringify(SCREEN_DOCUMENT_JSON_SCHEMA, null, 2)}`;
+현재 화면 HTML:
+${currentHtml}`;
 }

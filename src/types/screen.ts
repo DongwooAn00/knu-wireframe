@@ -183,6 +183,8 @@ export interface ScreenDocument {
   id: string;
   title: string;
   description: string;
+  renderMode?: "tree" | "html";
+  html?: string;
   template?: "default" | "kpad-send";
   layout: ScreenLayout;
   root?: ScreenNode;

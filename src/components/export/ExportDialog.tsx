@@ -10,6 +10,10 @@ import {
   ensureScreenRoot,
   getDocumentedScreenNodes,
 } from "@/lib/screen-tree";
+import {
+  extractHtmlScreenSpecs,
+  type HtmlScreenSpec,
+} from "@/lib/html-screen";
 import { ComponentDetailSlide, ExportSlide } from "./ExportSlide";
 
 interface ExportDialogProps {
@@ -25,7 +29,7 @@ interface ExportPage {
   type: "overview" | "details";
   screen: ScreenDocument;
   pageNumber: number;
-  components?: ScreenNode[];
+  components?: Array<ScreenNode | HtmlScreenSpec>;
   componentOffset?: number;
   detailPage?: number;
   detailPageCount?: number;
@@ -42,7 +46,10 @@ function createExportPages(project: ProjectDocument) {
       pageNumber: ++pageNumber,
     });
 
-    const components = getDocumentedScreenNodes(ensureScreenRoot(screen));
+    const components =
+      screen.renderMode === "html" && screen.html
+        ? extractHtmlScreenSpecs(screen.html)
+        : getDocumentedScreenNodes(ensureScreenRoot(screen));
     const chunks = Array.from(
       { length: Math.ceil(components.length / 6) },
       (_, index) => components.slice(index * 6, index * 6 + 6),
@@ -77,17 +84,45 @@ export function ExportDialog({ project, onClose }: ExportDialogProps) {
       document.querySelectorAll<HTMLElement>("[data-export-slide]"),
     );
 
-    return Promise.all(
-      nodes.map((node) =>
-        toPng(node, {
+    const images: string[] = [];
+
+    for (const node of nodes) {
+      const frame = node.querySelector<HTMLIFrameElement>(
+        "[data-html-preview-frame]",
+      );
+      let replacement: HTMLImageElement | null = null;
+
+      if (frame?.contentDocument?.documentElement) {
+        const frameImage = await toPng(frame.contentDocument.documentElement, {
+          width: 1216,
+          height: 720,
+          pixelRatio: 1,
+          backgroundColor: "#ffffff",
+          cacheBust: true,
+        });
+        replacement = document.createElement("img");
+        replacement.src = frameImage;
+        replacement.className = frame.className;
+        replacement.style.objectFit = "cover";
+        frame.insertAdjacentElement("beforebegin", replacement);
+        frame.style.display = "none";
+      }
+
+      images.push(
+        await toPng(node, {
           width: 1280,
           height: 720,
           pixelRatio: 1.5,
           backgroundColor: "#f6f7f9",
           cacheBust: true,
         }),
-      ),
-    );
+      );
+
+      if (frame) frame.style.display = "";
+      replacement?.remove();
+    }
+
+    return images;
   }
 
   async function exportPdf(images: string[]) {

@@ -4,13 +4,13 @@ import { useState } from "react";
 
 interface AiPromptDialogProps {
   prompt: string;
-  onOpenJson: () => void;
+  onOpenHtml: () => void;
   onClose: () => void;
 }
 
 export function AiPromptDialog({
   prompt,
-  onOpenJson,
+  onOpenHtml,
   onClose,
 }: AiPromptDialogProps) {
   const [copied, setCopied] = useState(false);
@@ -40,7 +40,7 @@ export function AiPromptDialog({
               AI 화면 생성 요청문
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              이 요청문을 AI에 전달한 뒤, 반환된 JSON을 화면에 적용하세요.
+              이 요청문을 AI에 전달한 뒤, 반환된 HTML을 화면에 적용하세요.
             </p>
           </div>
           <button
@@ -81,11 +81,11 @@ export function AiPromptDialog({
             type="button"
             onClick={() => {
               onClose();
-              onOpenJson();
+              onOpenHtml();
             }}
             className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
           >
-            결과 JSON 적용하기
+            결과 HTML 적용하기
           </button>
         </footer>
       </section>

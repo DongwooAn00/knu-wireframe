@@ -10,6 +10,7 @@ import {
   createFlatScreenRoot,
   ensureScreenRoot,
 } from "@/lib/screen-tree";
+import { createBlankScreenHtml } from "@/lib/html-screen";
 
 const STORAGE_KEY = "frameflow:projects";
 const STORAGE_EVENT = "frameflow:projects-changed";
@@ -48,6 +49,7 @@ function normalizeProject(project: ProjectDocument): ProjectDocument {
 
       return {
         ...screen,
+        renderMode: screen.renderMode ?? (screen.html ? "html" : "tree"),
         layout: { ...loginScreen.layout, ...(screen.layout ?? {}) },
         root:
           screen.root ??
@@ -127,7 +129,10 @@ export function updateProjectScreen(
 ) {
   const normalizedScreen: ScreenDocument = {
     ...screen,
-    root: ensureScreenRoot(screen),
+    root:
+      screen.renderMode === "html" || screen.html
+        ? screen.root
+        : ensureScreenRoot(screen),
     components: undefined,
   };
   const projects = getProjectsSnapshot();
@@ -183,6 +188,8 @@ function createBlankScreen(
     id: screenId,
     title,
     description: `${title} 화면의 목적과 주요 흐름을 작성해 주세요.`,
+    renderMode: "html",
+    html: createBlankScreenHtml(title, canvasMode),
     layout: {
       ...loginScreen.layout,
       canvasMode,
@@ -192,22 +199,7 @@ function createBlankScreen(
       padding: canvasMode === "fullscreen" ? "32px" : "28px",
       gap: "16px",
     },
-    root: {
-      id: `${screenId}-root`,
-      type: "page",
-      name: `${title} 루트`,
-      props: {},
-      style: {
-        width: "100%",
-        minHeight: canvasMode === "fullscreen" ? "100%" : "320px",
-      },
-      spec: {
-        include: false,
-        purpose: `${title} 화면의 최상위 레이아웃입니다.`,
-        action: "하위 화면 요소를 배치합니다.",
-      },
-      children: [],
-    },
+    root: undefined,
     components: undefined,
   };
 }

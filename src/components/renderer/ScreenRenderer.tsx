@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { ScreenDocument } from "@/types/screen";
 import { ScreenNodeRenderer } from "./ScreenNodeRenderer";
 import { ensureScreenRoot } from "@/lib/screen-tree";
+import { sanitizeGeneratedHtml } from "@/lib/html-screen";
 
 interface ScreenRendererProps {
   screen: ScreenDocument;
@@ -18,6 +19,18 @@ export function ScreenRenderer({
   showComponentNumbers = false,
   componentNumbers,
 }: ScreenRendererProps) {
+  if (screen.renderMode === "html" && screen.html) {
+    return (
+      <iframe
+        data-html-preview-frame
+        title={`${screen.title} 미리보기`}
+        srcDoc={sanitizeGeneratedHtml(screen.html)}
+        sandbox="allow-same-origin"
+        className="block h-full min-h-[720px] w-full border-0 bg-white"
+      />
+    );
+  }
+
   const layoutStyle: CSSProperties = {
     backgroundColor: screen.layout.backgroundColor,
     padding:
