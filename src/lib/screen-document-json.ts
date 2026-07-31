@@ -48,11 +48,12 @@ export function parseScreenDocumentJson(
   currentScreen: ScreenDocument,
 ): ScreenDocument {
   let value: unknown;
+  const normalizedSource = normalizeJsonSource(source);
 
   try {
-    value = JSON.parse(source);
-  } catch {
-    throw new Error("JSON 문법이 올바르지 않습니다.");
+    value = JSON.parse(normalizedSource);
+  } catch (error) {
+    throw new Error(formatJsonSyntaxError(error, normalizedSource));
   }
 
   if (!isRecord(value)) {
@@ -73,6 +74,47 @@ export function parseScreenDocumentJson(
     root,
     components: undefined,
   };
+}
+
+function normalizeJsonSource(source: string): string {
+  let normalized = source.trim().replace(/^\uFEFF/, "");
+
+  const fencedMatch = normalized.match(
+    /^```(?:json)?\s*([\s\S]*?)\s*```$/i,
+  );
+  if (fencedMatch) {
+    normalized = fencedMatch[1].trim();
+  }
+
+  if (!normalized.startsWith("{") || !normalized.endsWith("}")) {
+    const firstBrace = normalized.indexOf("{");
+    const lastBrace = normalized.lastIndexOf("}");
+
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      normalized = normalized.slice(firstBrace, lastBrace + 1);
+    }
+  }
+
+  return normalized;
+}
+
+function formatJsonSyntaxError(error: unknown, source: string): string {
+  if (!(error instanceof SyntaxError)) {
+    return "JSON 문법이 올바르지 않습니다.";
+  }
+
+  const positionMatch = error.message.match(/position\s+(\d+)/i);
+  if (!positionMatch) {
+    return `JSON 문법이 올바르지 않습니다. ${error.message}`;
+  }
+
+  const position = Number(positionMatch[1]);
+  const precedingText = source.slice(0, position);
+  const line = precedingText.split("\n").length;
+  const lastLineBreak = precedingText.lastIndexOf("\n");
+  const column = position - lastLineBreak;
+
+  return `JSON ${line}행 ${column}열 부근의 문법이 올바르지 않습니다.`;
 }
 
 function parseLayout(value: unknown, fallback: ScreenLayout): ScreenLayout {
