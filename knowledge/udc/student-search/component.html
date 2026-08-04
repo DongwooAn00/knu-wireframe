@@ -1,0 +1,372 @@
+<style>
+  .knu-student-search {
+    --udc-brand: #3f60a9;
+    --udc-text: #141414;
+    --udc-label: #f1f2f4;
+    --udc-surface: #ffffff;
+    --udc-border: #d5d9e0;
+    width: 100%;
+    color: var(--udc-text);
+    font-family: SUIT, Arial, sans-serif;
+  }
+
+  .knu-student-search *,
+  .knu-student-search *::before,
+  .knu-student-search *::after {
+    box-sizing: border-box;
+  }
+
+  .knu-student-search__filters {
+    overflow-x: auto;
+    border-top: 2px solid var(--udc-brand);
+    border-bottom: 1px solid var(--udc-border);
+    background: var(--udc-surface);
+  }
+
+  .knu-student-search__row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(88px, 0.62fr) minmax(140px, 1fr));
+    min-width: 900px;
+    border-left: 1px solid var(--udc-border);
+  }
+
+  .knu-student-search__row + .knu-student-search__row {
+    border-top: 1px solid var(--udc-border);
+  }
+
+  .knu-student-search__label {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    border-right: 1px solid var(--udc-surface);
+    background: var(--udc-label);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .knu-student-search__cell {
+    display: flex;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    padding: 6px;
+    border-right: 1px solid var(--udc-border);
+    background: var(--udc-surface);
+  }
+
+  .knu-student-search__control {
+    width: 100%;
+    height: 32px;
+    padding: 0 9px;
+    border: 1px solid #c8ced8;
+    border-radius: 0;
+    color: var(--udc-text);
+    background: #ffffff;
+    font: inherit;
+    font-size: 13px;
+  }
+
+  select.knu-student-search__control {
+    padding-right: 30px;
+  }
+
+  .knu-student-search__control:focus-visible,
+  .knu-student-search__button:focus-visible {
+    outline: 3px solid rgba(63, 96, 169, 0.28);
+    outline-offset: 1px;
+  }
+
+  .knu-student-search__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 10px 0;
+  }
+
+  .knu-student-search__button {
+    min-height: 34px;
+    padding: 0 15px;
+    border: 1px solid var(--udc-border);
+    border-radius: 2px;
+    color: #3b3f44;
+    background: var(--udc-surface);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .knu-student-search__button--primary {
+    border-color: var(--udc-brand);
+    color: #ffffff;
+    background: var(--udc-brand);
+  }
+
+  .knu-student-search__results {
+    margin-top: 16px;
+  }
+
+  .knu-student-search__result-head {
+    display: flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 2px solid var(--udc-brand);
+  }
+
+  .knu-student-search__result-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .knu-student-search__table-wrap {
+    overflow-x: auto;
+    border-bottom: 1px solid var(--udc-border);
+  }
+
+  .knu-student-search__table {
+    width: 100%;
+    min-width: 940px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .knu-student-search__table th,
+  .knu-student-search__table td {
+    height: 38px;
+    padding: 7px 10px;
+    border-right: 1px solid var(--udc-border);
+    border-bottom: 1px solid var(--udc-border);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .knu-student-search__table th {
+    background: var(--udc-label);
+    font-weight: 700;
+  }
+
+  .knu-student-search__empty {
+    height: 96px !important;
+    color: #7c8490;
+    background: #ffffff;
+  }
+</style>
+
+<section
+  class="knu-student-search"
+  data-udc-id="student-search"
+  data-udc-version="2.0"
+  aria-label="학생 검색 및 선택"
+>
+  <div class="knu-student-search__filters">
+    <div class="knu-student-search__row">
+      <label class="knu-student-search__label" for="student-number">학번</label>
+      <div class="knu-student-search__cell">
+        <input
+          id="student-number"
+          class="knu-student-search__control"
+          type="search"
+          data-spec-id="student-number-search"
+          data-spec-name="학번 검색"
+          data-spec-purpose="학번으로 학생을 검색합니다."
+          data-spec-action="입력한 학번과 일치하는 학생을 조회합니다."
+          data-spec-validation="대학에서 사용하는 학번 형식을 검증해야 합니다."
+        />
+      </div>
+
+      <label class="knu-student-search__label" for="student-name">이름</label>
+      <div class="knu-student-search__cell">
+        <input
+          id="student-name"
+          class="knu-student-search__control"
+          type="search"
+          data-spec-id="student-name-search"
+          data-spec-name="학생 이름 검색"
+          data-spec-purpose="이름으로 학생을 검색합니다."
+          data-spec-action="입력한 이름과 일치하는 학생 목록을 표시합니다."
+          data-spec-validation="동명이인은 학번과 소속으로 구분하고 최소 검색 글자 수를 안내해야 합니다."
+        />
+      </div>
+
+      <label class="knu-student-search__label" for="student-status">학적상태</label>
+      <div class="knu-student-search__cell">
+        <select
+          id="student-status"
+          class="knu-student-search__control"
+          data-spec-id="student-status-search"
+          data-spec-name="학생 학적 상태 선택"
+          data-spec-purpose="조회할 학생의 학적 상태를 선택합니다."
+          data-spec-action="선택한 학적 상태의 학생만 결과에 포함합니다."
+          data-spec-validation="확인할 수 없는 상태를 임의로 재학으로 처리하면 안 됩니다."
+        >
+          <option value="">전체</option>
+          <option>재학</option>
+          <option>휴학</option>
+          <option>수료</option>
+          <option>졸업</option>
+          <option>자퇴</option>
+          <option>제적</option>
+        </select>
+      </div>
+
+      <label class="knu-student-search__label" for="student-grade">학년</label>
+      <div class="knu-student-search__cell">
+        <select
+          id="student-grade"
+          class="knu-student-search__control"
+          data-spec-id="student-grade-search"
+          data-spec-name="학생 학년 선택"
+          data-spec-purpose="조회할 학생의 학년을 선택합니다."
+          data-spec-action="선택한 학년의 학생만 결과에 포함합니다."
+          data-spec-validation="학년을 산출할 수 없는 학생은 별도 상태로 처리해야 합니다."
+        >
+          <option value="">전체</option>
+          <option>1학년</option>
+          <option>2학년</option>
+          <option>3학년</option>
+          <option>4학년</option>
+          <option>5학년 이상</option>
+          <option>대학원</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="knu-student-search__row">
+      <label class="knu-student-search__label" for="student-campus">캠퍼스</label>
+      <div class="knu-student-search__cell">
+        <select
+          id="student-campus"
+          class="knu-student-search__control"
+          data-spec-id="student-campus-search"
+          data-spec-name="학생 캠퍼스 선택"
+          data-spec-purpose="학생을 조회할 캠퍼스를 선택합니다."
+          data-spec-action="선택한 캠퍼스의 조직과 학생만 조회 범위에 포함합니다."
+          data-spec-validation="권한 범위에 포함된 캠퍼스만 표시해야 합니다."
+        >
+          <option value="">전체</option>
+          <option>춘천캠퍼스</option>
+          <option>삼척캠퍼스</option>
+          <option>도계캠퍼스</option>
+        </select>
+      </div>
+
+      <label class="knu-student-search__label" for="student-college">대학</label>
+      <div class="knu-student-search__cell">
+        <select
+          id="student-college"
+          class="knu-student-search__control"
+          data-spec-id="student-college-search"
+          data-spec-name="학생 소속 대학 선택"
+          data-spec-purpose="학생의 소속 대학을 검색 조건으로 선택합니다."
+          data-spec-action="선택한 대학의 학부와 학과 목록을 갱신합니다."
+          data-spec-validation="캠퍼스에 포함되는 대학만 표시하고 상위 값 변경 시 초기화해야 합니다."
+        >
+          <option value="">선택하세요</option>
+        </select>
+      </div>
+
+      <label class="knu-student-search__label" for="student-department">학부/과</label>
+      <div class="knu-student-search__cell">
+        <select
+          id="student-department"
+          class="knu-student-search__control"
+          data-spec-id="student-department-search"
+          data-spec-name="학생 소속 학부 및 학과 선택"
+          data-spec-purpose="학생의 소속 학부 또는 학과를 선택합니다."
+          data-spec-action="선택한 학부 또는 학과의 전공 목록을 갱신합니다."
+          data-spec-validation="대학을 먼저 선택하고 상위 값 변경 시 초기화해야 합니다."
+        >
+          <option value="">선택하세요</option>
+        </select>
+      </div>
+
+      <label class="knu-student-search__label" for="student-major">전공</label>
+      <div class="knu-student-search__cell">
+        <select
+          id="student-major"
+          class="knu-student-search__control"
+          data-spec-id="student-major-search"
+          data-spec-name="학생 전공 선택"
+          data-spec-purpose="학생의 소속 전공을 검색 조건으로 선택합니다."
+          data-spec-action="선택한 전공의 학생만 결과에 포함합니다."
+          data-spec-validation="학부 또는 학과를 먼저 선택하고 전공이 없는 경우 비활성화해야 합니다."
+        >
+          <option value="">선택하세요</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="knu-student-search__actions">
+    <button
+      class="knu-student-search__button"
+      type="button"
+      data-spec-id="student-search-reset"
+      data-spec-name="학생 검색 조건 초기화"
+      data-spec-purpose="입력한 학생 검색 조건을 기본 상태로 되돌립니다."
+      data-spec-action="학번, 이름, 학적 및 조직 조건을 모두 초기화합니다."
+      data-spec-validation="초기화할 조건이 없으면 불필요한 처리를 실행하지 않습니다."
+    >초기화</button>
+    <button
+      class="knu-student-search__button knu-student-search__button--primary"
+      type="button"
+      data-spec-id="student-search-submit"
+      data-spec-name="학생 조회"
+      data-spec-purpose="설정한 검색 조건에 해당하는 학생을 조회합니다."
+      data-spec-action="검색 결과 목록과 전체 건수를 갱신합니다."
+      data-spec-validation="권한 범위를 벗어난 학생은 제외하고 조회 실패와 결과 없음을 구분해야 합니다."
+    >조회</button>
+  </div>
+
+  <div class="knu-student-search__results">
+    <div class="knu-student-search__result-head">
+      <p class="knu-student-search__result-title">검색 결과 <span>-</span></p>
+      <button
+        class="knu-student-search__button"
+        type="button"
+        data-spec-id="student-selection-confirm"
+        data-spec-name="선택 학생 적용"
+        data-spec-purpose="검색 결과에서 선택한 학생을 업무 대상자로 적용합니다."
+        data-spec-action="중복을 제거한 선택 학생 목록을 상위 업무 화면에 전달합니다."
+        data-spec-validation="선택 학생이 없거나 권한이 없는 학생이 포함되면 적용할 수 없습니다."
+      >선택 적용</button>
+    </div>
+
+    <div
+      class="knu-student-search__table-wrap"
+      data-spec-id="student-search-results"
+      data-spec-name="학생 검색 결과"
+      data-spec-purpose="검색 조건에 해당하는 학생의 식별 정보, 소속 및 학적 상태를 표시합니다."
+      data-spec-action="결과 행에서 업무 대상 학생을 선택할 수 있습니다."
+      data-spec-validation="동명이인은 학번과 소속으로 구분하고 실제 개인정보 예시를 표시하면 안 됩니다."
+    >
+      <table class="knu-student-search__table">
+        <thead>
+          <tr>
+            <th scope="col">선택</th>
+            <th scope="col">학번</th>
+            <th scope="col">이름</th>
+            <th scope="col">캠퍼스</th>
+            <th scope="col">대학</th>
+            <th scope="col">학부/과</th>
+            <th scope="col">전공</th>
+            <th scope="col">학년</th>
+            <th scope="col">학적 상태</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="knu-student-search__empty" colspan="9">
+              검색 조건을 설정한 후 조회해 주세요.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

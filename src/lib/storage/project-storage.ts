@@ -11,6 +11,7 @@ import {
   ensureScreenRoot,
 } from "@/lib/screen-tree";
 import { createBlankScreenHtml } from "@/lib/html-screen";
+import { initializeScreenHistory } from "@/lib/screen-history";
 
 const STORAGE_KEY = "frameflow:projects";
 const STORAGE_EVENT = "frameflow:projects-changed";
@@ -47,7 +48,7 @@ function normalizeProject(project: ProjectDocument): ProjectDocument {
         };
       });
 
-      return {
+      const normalizedScreen: ScreenDocument = {
         ...screen,
         renderMode: screen.renderMode ?? (screen.html ? "html" : "tree"),
         layout: { ...loginScreen.layout, ...(screen.layout ?? {}) },
@@ -58,6 +59,9 @@ function normalizeProject(project: ProjectDocument): ProjectDocument {
             : createFlatScreenRoot(screen.id, components)),
         components: undefined,
       };
+      return normalizedScreen.renderMode === "html"
+        ? initializeScreenHistory(normalizedScreen)
+        : normalizedScreen;
     }),
   };
 }
@@ -123,6 +127,18 @@ export function createProject(name: string, description: string) {
   return project;
 }
 
+export function deleteProject(projectId: string) {
+  const projects = getProjectsSnapshot();
+  if (!projects.some((project) => project.id === projectId)) return false;
+
+  try {
+    writeProjects(projects.filter((project) => project.id !== projectId));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function updateProjectScreen(
   projectId: string,
   screen: ScreenDocument,
@@ -184,7 +200,7 @@ function createBlankScreen(
 ): ScreenDocument {
   const screenId = crypto.randomUUID();
 
-  return {
+  return initializeScreenHistory({
     id: screenId,
     title,
     description: `${title} 화면의 목적과 주요 흐름을 작성해 주세요.`,
@@ -201,7 +217,7 @@ function createBlankScreen(
     },
     root: undefined,
     components: undefined,
-  };
+  });
 }
 
 export function deleteProjectScreen(projectId: string, screenId: string) {

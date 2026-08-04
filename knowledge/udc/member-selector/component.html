@@ -1,0 +1,187 @@
+<style>
+  .knu-member-selector {
+    --udc-brand: #3f60a9;
+    --udc-text: #141414;
+    --udc-label: #f1f2f4;
+    --udc-surface: #ffffff;
+    --udc-border: #d5d9e0;
+    width: 100%;
+    overflow: hidden;
+    border-top: 2px solid var(--udc-brand);
+    border-bottom: 1px solid var(--udc-border);
+    color: var(--udc-text);
+    background: var(--udc-surface);
+    font-family: SUIT, Arial, sans-serif;
+  }
+
+  .knu-member-selector *,
+  .knu-member-selector *::before,
+  .knu-member-selector *::after {
+    box-sizing: border-box;
+  }
+
+  .knu-member-selector__row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(84px, 0.62fr) minmax(118px, 1fr));
+    min-width: 980px;
+    border-left: 1px solid var(--udc-border);
+  }
+
+  .knu-member-selector__label {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    border-right: 1px solid var(--udc-surface);
+    border-bottom: 1px solid var(--udc-surface);
+    background: var(--udc-label);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .knu-member-selector__cell {
+    display: flex;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    padding: 6px;
+    border-right: 1px solid var(--udc-border);
+    border-bottom: 1px solid var(--udc-border);
+    background: var(--udc-surface);
+  }
+
+  .knu-member-selector__select {
+    width: 100%;
+    height: 32px;
+    padding: 0 30px 0 9px;
+    border: 1px solid #c8ced8;
+    border-radius: 0;
+    color: var(--udc-text);
+    background: #ffffff;
+    font: inherit;
+    font-size: 13px;
+  }
+
+  .knu-member-selector__select:focus-visible {
+    outline: 3px solid rgba(63, 96, 169, 0.28);
+    outline-offset: 1px;
+  }
+
+  .knu-member-selector__select:disabled {
+    color: #8b929d;
+    background: #eef0f3;
+  }
+
+  @media (max-width: 1000px) {
+    .knu-member-selector {
+      overflow-x: auto;
+    }
+  }
+</style>
+
+<section
+  class="knu-member-selector"
+  data-udc-id="member-selector"
+  data-udc-version="2.0"
+  aria-label="학내 구성원 조건 선택"
+>
+  <div class="knu-member-selector__row">
+    <label class="knu-member-selector__label" for="member-identity">신분</label>
+    <div class="knu-member-selector__cell">
+      <select
+        id="member-identity"
+        class="knu-member-selector__select"
+        data-spec-id="member-identity-filter"
+        data-spec-name="구성원 신분 선택"
+        data-spec-purpose="조회할 학내 구성원의 신분을 선택합니다."
+        data-spec-action="선택한 신분에 맞춰 재직 구분과 학년 선택 항목을 갱신합니다."
+        data-spec-validation="업무 권한으로 조회할 수 있는 신분만 제공해야 합니다."
+      >
+        <option value="">전체</option>
+        <option>학생</option>
+        <option>교수</option>
+        <option>강사</option>
+        <option>교직원</option>
+        <option>연구원</option>
+      </select>
+    </div>
+
+    <label class="knu-member-selector__label" for="member-employment">재직구분</label>
+    <div class="knu-member-selector__cell">
+      <select
+        id="member-employment"
+        class="knu-member-selector__select"
+        data-spec-id="member-employment-filter"
+        data-spec-name="재직 및 재학 구분 선택"
+        data-spec-purpose="구성원의 현재 재직 또는 재학 상태를 선택합니다."
+        data-spec-action="선택한 상태에 해당하는 구성원만 조회 범위에 포함합니다."
+        data-spec-validation="신분에 따라 재직, 재학, 휴직, 휴학 용어를 구분해야 합니다."
+      >
+        <option value="">전체</option>
+        <option>재직·재학</option>
+        <option>휴직·휴학</option>
+        <option>퇴직</option>
+        <option>졸업·수료</option>
+      </select>
+    </div>
+
+    <label class="knu-member-selector__label" for="member-gender">성별</label>
+    <div class="knu-member-selector__cell">
+      <select
+        id="member-gender"
+        class="knu-member-selector__select"
+        data-spec-id="member-gender-filter"
+        data-spec-name="구성원 성별 선택"
+        data-spec-purpose="업무상 필요한 경우 구성원의 성별을 조회 조건으로 선택합니다."
+        data-spec-action="선택한 성별 조건을 대상자 조회에 반영합니다."
+        data-spec-validation="성별 조건이 업무에 필요하지 않으면 숨겨야 하며 미지정 값을 처리해야 합니다."
+      >
+        <option value="">전체</option>
+        <option>남성</option>
+        <option>여성</option>
+        <option>미지정</option>
+      </select>
+    </div>
+
+    <label class="knu-member-selector__label" for="member-grade">학년</label>
+    <div class="knu-member-selector__cell">
+      <select
+        id="member-grade"
+        class="knu-member-selector__select"
+        data-spec-id="member-grade-filter"
+        data-spec-name="학생 학년 선택"
+        data-spec-purpose="학생 신분의 대상 학년을 선택합니다."
+        data-spec-action="선택한 학년의 학생만 조회 범위에 포함합니다."
+        data-spec-validation="학생 신분에서만 활성화하고 학년 미산출 대상을 별도로 처리해야 합니다."
+      >
+        <option value="">전체</option>
+        <option>1학년</option>
+        <option>2학년</option>
+        <option>3학년</option>
+        <option>4학년</option>
+        <option>5학년 이상</option>
+        <option>대학원</option>
+      </select>
+    </div>
+
+    <label class="knu-member-selector__label" for="member-campus">캠퍼스</label>
+    <div class="knu-member-selector__cell">
+      <select
+        id="member-campus"
+        class="knu-member-selector__select"
+        data-spec-id="member-campus-filter"
+        data-spec-name="구성원 캠퍼스 선택"
+        data-spec-purpose="구성원이 소속된 캠퍼스를 조회 조건으로 선택합니다."
+        data-spec-action="선택한 캠퍼스의 구성원과 조직만 조회 범위에 포함합니다."
+        data-spec-validation="현재 사용자에게 허용된 캠퍼스만 제공해야 합니다."
+      >
+        <option value="">전체</option>
+        <option>춘천캠퍼스</option>
+        <option>삼척캠퍼스</option>
+        <option>도계캠퍼스</option>
+      </select>
+    </div>
+  </div>
+</section>

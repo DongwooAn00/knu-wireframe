@@ -79,7 +79,7 @@ export function ComponentPanel({
   const documentedNodes = getDocumentedScreenNodes(root);
 
   return (
-    <aside className="flex h-[520px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:h-[calc(100vh-280px)] lg:min-h-[500px] lg:max-h-[680px]">
+    <aside className="flex h-[520px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:row-span-2 lg:h-full lg:self-stretch">
       <header className="border-b border-slate-200 px-4 pt-4">
         <h2 className="px-1 text-sm font-semibold text-slate-800">
           화면설계 편집

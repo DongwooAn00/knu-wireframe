@@ -1,0 +1,174 @@
+<style>
+  .knu-organization-selector {
+    --udc-brand: #3f60a9;
+    --udc-text: #141414;
+    --udc-label: #f1f2f4;
+    --udc-surface: #ffffff;
+    --udc-border: #d5d9e0;
+    width: 100%;
+    overflow: hidden;
+    border-top: 2px solid var(--udc-brand);
+    border-bottom: 1px solid var(--udc-border);
+    color: var(--udc-text);
+    background: var(--udc-surface);
+    font-family: SUIT, Arial, sans-serif;
+  }
+
+  .knu-organization-selector *,
+  .knu-organization-selector *::before,
+  .knu-organization-selector *::after {
+    box-sizing: border-box;
+  }
+
+  .knu-organization-selector__row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(84px, 0.62fr) minmax(118px, 1fr));
+    min-width: 980px;
+    border-left: 1px solid var(--udc-border);
+  }
+
+  .knu-organization-selector__label {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    border-right: 1px solid var(--udc-surface);
+    border-bottom: 1px solid var(--udc-surface);
+    background: var(--udc-label);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .knu-organization-selector__cell {
+    display: flex;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    padding: 6px;
+    border-right: 1px solid var(--udc-border);
+    border-bottom: 1px solid var(--udc-border);
+  }
+
+  .knu-organization-selector__select {
+    width: 100%;
+    height: 32px;
+    padding: 0 30px 0 9px;
+    border: 1px solid #c8ced8;
+    border-radius: 0;
+    color: var(--udc-text);
+    background: var(--udc-surface);
+    font: inherit;
+    font-size: 13px;
+  }
+
+  .knu-organization-selector__select:focus-visible {
+    outline: 3px solid rgba(63, 96, 169, 0.28);
+    outline-offset: 1px;
+  }
+
+  .knu-organization-selector__select:disabled {
+    color: #8b929d;
+    background: #eef0f3;
+  }
+
+  @media (max-width: 1000px) {
+    .knu-organization-selector {
+      overflow-x: auto;
+    }
+  }
+</style>
+
+<section
+  class="knu-organization-selector"
+  data-udc-id="organization-selector"
+  data-udc-version="2.0"
+  aria-label="대학 조직 계층 선택"
+>
+  <div class="knu-organization-selector__row">
+    <label class="knu-organization-selector__label" for="organization-campus">캠퍼스</label>
+    <div class="knu-organization-selector__cell">
+      <select
+        id="organization-campus"
+        class="knu-organization-selector__select"
+        data-spec-id="organization-campus"
+        data-spec-name="조직 캠퍼스 선택"
+        data-spec-purpose="조직을 조회할 캠퍼스를 선택합니다."
+        data-spec-action="캠퍼스에 포함된 기구 목록을 갱신하고 하위 선택을 초기화합니다."
+        data-spec-validation="권한 범위에 포함된 캠퍼스만 표시해야 합니다."
+      >
+        <option value="">선택하세요</option>
+        <option>전체 캠퍼스</option>
+        <option>춘천캠퍼스</option>
+        <option>삼척캠퍼스</option>
+        <option>도계캠퍼스</option>
+      </select>
+    </div>
+
+    <label class="knu-organization-selector__label" for="organization-body">기구</label>
+    <div class="knu-organization-selector__cell">
+      <select
+        id="organization-body"
+        class="knu-organization-selector__select"
+        data-spec-id="organization-body"
+        data-spec-name="대학 기구 선택"
+        data-spec-purpose="선택한 캠퍼스에 포함된 기구 유형을 선택합니다."
+        data-spec-action="기구에 포함된 대학 또는 기관 목록을 갱신합니다."
+        data-spec-validation="캠퍼스를 먼저 선택해야 하며 상위 값 변경 시 하위 값을 초기화해야 합니다."
+      >
+        <option value="">선택하세요</option>
+        <option>대학</option>
+        <option>대학원</option>
+        <option>본부</option>
+        <option>부속기관</option>
+        <option>연구기관</option>
+      </select>
+    </div>
+
+    <label class="knu-organization-selector__label" for="organization-college">대학</label>
+    <div class="knu-organization-selector__cell">
+      <select
+        id="organization-college"
+        class="knu-organization-selector__select"
+        data-spec-id="organization-college"
+        data-spec-name="소속 대학 선택"
+        data-spec-purpose="선택한 캠퍼스와 기구에 포함된 대학을 선택합니다."
+        data-spec-action="대학에 포함된 학부와 학과 목록을 갱신합니다."
+        data-spec-validation="캠퍼스와 기구를 먼저 선택해야 하며 현재 유효한 대학만 표시해야 합니다."
+      >
+        <option value="">선택하세요</option>
+      </select>
+    </div>
+
+    <label class="knu-organization-selector__label" for="organization-department">학부/과</label>
+    <div class="knu-organization-selector__cell">
+      <select
+        id="organization-department"
+        class="knu-organization-selector__select"
+        data-spec-id="organization-department"
+        data-spec-name="학부 및 학과 선택"
+        data-spec-purpose="선택한 대학에 포함된 학부 또는 학과를 선택합니다."
+        data-spec-action="학부 또는 학과에 포함된 전공 목록을 갱신합니다."
+        data-spec-validation="대학을 먼저 선택해야 하며 폐지 조직은 현재 조직과 구분해야 합니다."
+      >
+        <option value="">선택하세요</option>
+      </select>
+    </div>
+
+    <label class="knu-organization-selector__label" for="organization-major">전공</label>
+    <div class="knu-organization-selector__cell">
+      <select
+        id="organization-major"
+        class="knu-organization-selector__select"
+        data-spec-id="organization-major"
+        data-spec-name="전공 선택"
+        data-spec-purpose="선택한 학부 또는 학과에 포함된 전공을 선택합니다."
+        data-spec-action="전공 조건을 최종 조직 선택 범위에 반영합니다."
+        data-spec-validation="학부 또는 학과를 먼저 선택해야 하며 전공이 없는 경우 비활성화해야 합니다."
+      >
+        <option value="">선택하세요</option>
+      </select>
+    </div>
+  </div>
+</section>

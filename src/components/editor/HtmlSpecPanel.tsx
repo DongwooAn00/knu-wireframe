@@ -27,7 +27,7 @@ export function HtmlSpecPanel({
   const selected = specs.find(({ id }) => id === selectedSpecId) ?? specs[0];
 
   return (
-    <aside className="flex h-[520px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:h-[calc(100vh-280px)] lg:min-h-[500px] lg:max-h-[680px]">
+    <aside className="flex h-[520px] min-h-0 flex-col overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:row-span-2 lg:h-full lg:self-stretch">
       <header className="border-b border-slate-200 px-5 py-4">
         <h2 className="text-sm font-semibold text-slate-800">기능 명세</h2>
         <p className="mt-1 text-xs text-slate-400">
@@ -35,7 +35,7 @@ export function HtmlSpecPanel({
         </p>
       </header>
 
-      <div className="max-h-52 overflow-y-auto border-b border-slate-200 p-3">
+      <div className="shrink-0 border-b border-slate-200 p-3">
         {specs.length ? (
           <div className="space-y-1">
             {specs.map((spec, index) => (
@@ -69,7 +69,7 @@ export function HtmlSpecPanel({
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
+      <div className="shrink-0 p-5">
         {selected ? (
           <SpecFields
             spec={selected}

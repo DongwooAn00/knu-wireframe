@@ -1,8 +1,11 @@
+"use client";
+
 import type { CSSProperties } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { ScreenDocument } from "@/types/screen";
 import { ScreenNodeRenderer } from "./ScreenNodeRenderer";
 import { ensureScreenRoot } from "@/lib/screen-tree";
-import { sanitizeGeneratedHtml } from "@/lib/html-screen";
+import { createSelectablePreviewHtml } from "@/lib/html-screen";
 
 interface ScreenRendererProps {
   screen: ScreenDocument;
@@ -19,14 +22,73 @@ export function ScreenRenderer({
   showComponentNumbers = false,
   componentNumbers,
 }: ScreenRendererProps) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  const syncSelectedElement = useCallback(() => {
+    const document = iframeRef.current?.contentDocument;
+    if (!document) return;
+
+    document.querySelectorAll("[data-preview-selected]").forEach((element) => {
+      element.removeAttribute("data-preview-selected");
+    });
+    if (!selectedComponentId) return;
+
+    const selectedElement = Array.from(
+      document.querySelectorAll("[data-spec-id]"),
+    ).find(
+      (element) =>
+        element.getAttribute("data-spec-id") === selectedComponentId,
+    );
+    selectedElement?.setAttribute("data-preview-selected", "");
+  }, [selectedComponentId]);
+
+  function connectHtmlPreview() {
+    const document = iframeRef.current?.contentDocument;
+    if (!document) return;
+
+    function blockInteraction(event: Event) {
+      const target = event.target as Element | null;
+      if (!target || target.nodeType !== 1) return;
+
+      const specElement = target.closest<HTMLElement>("[data-spec-id]");
+      const interactiveElement = target.closest(
+        "a, button, input, select, textarea, label, summary, form, [role='button'], [contenteditable]",
+      );
+      if (!specElement && !interactiveElement) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      if (specElement) {
+        const specId = specElement.getAttribute("data-spec-id");
+        if (specId) onSelectComponent(specId);
+      }
+    }
+
+    function blockSubmit(event: Event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    document.addEventListener("pointerdown", blockInteraction, true);
+    document.addEventListener("click", blockInteraction, true);
+    document.addEventListener("submit", blockSubmit, true);
+    syncSelectedElement();
+  }
+
+  useEffect(() => {
+    syncSelectedElement();
+  }, [syncSelectedElement]);
+
   if (screen.renderMode === "html" && screen.html) {
     return (
       <iframe
+        ref={iframeRef}
         data-html-preview-frame
         title={`${screen.title} 미리보기`}
-        srcDoc={sanitizeGeneratedHtml(screen.html)}
+        srcDoc={createSelectablePreviewHtml(screen.html)}
         sandbox="allow-same-origin"
-        className="block h-full min-h-[720px] w-full border-0 bg-white"
+        onLoad={connectHtmlPreview}
+        className="block h-full min-h-0 w-full border-0 bg-white"
       />
     );
   }

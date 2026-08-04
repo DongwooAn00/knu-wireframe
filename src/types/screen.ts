@@ -179,12 +179,33 @@ export interface ScreenComponent {
   documentation?: ScreenComponentDocumentation;
 }
 
+export interface ScreenVersion {
+  id: string;
+  createdAt: string;
+  label: string;
+  request?: string;
+  html: string;
+}
+
+export interface ScreenConversationTurn {
+  id: string;
+  request: string;
+  operation: "create" | "update";
+  targetSpecId?: string;
+  targetName?: string;
+  summary: string;
+  createdAt: string;
+}
+
 export interface ScreenDocument {
   id: string;
   title: string;
   description: string;
   renderMode?: "tree" | "html";
   html?: string;
+  history?: ScreenVersion[];
+  historyIndex?: number;
+  conversation?: ScreenConversationTurn[];
   template?: "default" | "kpad-send";
   layout: ScreenLayout;
   root?: ScreenNode;

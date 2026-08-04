@@ -69,23 +69,131 @@ export function createBlankScreenHtml(
 export function sanitizeGeneratedHtml(html: string): string {
   return html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<(?:iframe|object|embed|base)\b[^>]*>[\s\S]*?<\/(?:iframe|object|embed)>/gi, "")
+    .replace(/<(?:iframe|object|embed|base)\b[^>]*\/?>/gi, "")
+    .replace(/<meta\b[^>]*http-equiv\s*=\s*(?:"refresh"|'refresh'|refresh)[^>]*>/gi, "")
+    .replace(/<link\b[^>]*rel\s*=\s*(?:"stylesheet"|'stylesheet'|stylesheet)[^>]*>/gi, "")
     .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s(?:srcdoc|formaction|action)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
     .replace(/javascript\s*:/gi, "");
+}
+
+export function createInertPreviewHtml(html: string): string {
+  const sanitizedHtml = preparePreviewHtml(html);
+  const previewSafetyStyle = `<style data-preview-safety>
+    a, button, input, select, textarea, label, summary, [role="button"], [contenteditable] {
+      pointer-events: none !important;
+      user-select: none !important;
+    }
+  </style>`;
+
+  return sanitizedHtml
+    .replace(
+      /<head\b([^>]*)>/i,
+      `<head$1>${previewSafetyStyle}`,
+    )
+    .replace(/<body\b([^>]*)>/i, (_match, attributes: string) => {
+      const inertAttributes = /\binert\b/i.test(attributes)
+        ? attributes
+        : `${attributes} inert`;
+      return `<body${inertAttributes}>`;
+    });
+}
+
+export function createSelectablePreviewHtml(html: string): string {
+  const selectionStyle = `<style data-preview-selection>
+    [data-spec-id] { cursor: pointer !important; }
+    [data-preview-selected] {
+      outline: 3px solid #2563eb !important;
+      outline-offset: 2px !important;
+    }
+  </style>`;
+
+  return preparePreviewHtml(html).replace(
+    /<head\b([^>]*)>/i,
+    `<head$1>${selectionStyle}`,
+  );
+}
+
+function preparePreviewHtml(html: string): string {
+  return sanitizeGeneratedHtml(html)
+    .replace(/<button\b([^>]*)>/gi, (_match, attributes: string) => {
+      const inertAttributes = /\btype\s*=/i.test(attributes)
+        ? attributes.replace(
+            /\btype\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i,
+            'type="button"',
+          )
+        : `${attributes} type="button"`;
+      return `<button${inertAttributes}>`;
+    })
+    .replace(
+      /<input\b([^>]*\btype\s*=\s*)(?:"submit"|'submit'|submit|"image"|'image'|image)([^>]*)>/gi,
+      '<input$1"button"$2>',
+    )
+    .replace(/<a\b([^>]*)>/gi, (_match, attributes: string) => {
+      const inertAttributes = /\bhref\s*=/i.test(attributes)
+        ? attributes.replace(
+            /\bhref\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i,
+            'href="#"',
+          )
+        : attributes;
+      return `<a${inertAttributes}>`;
+    })
+    .replace(/<form\b([^>]*)>/gi, (_match, attributes: string) => {
+      const inertAttributes = /\baction\s*=/i.test(attributes)
+        ? attributes.replace(
+            /\baction\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i,
+            'action="about:blank"',
+          )
+        : `${attributes} action="about:blank"`;
+      return `<form${inertAttributes}>`;
+    });
 }
 
 export function normalizeHtmlDocument(source: string): string {
   let html = source.trim().replace(/^\uFEFF/, "");
+  if (!html) throw new Error("HTML 코드가 비어 있습니다.");
+  if (html.length > 1_500_000) {
+    throw new Error("HTML 크기는 1.5MB를 초과할 수 없습니다.");
+  }
+
   const fenced = html.match(/^```(?:html)?\s*([\s\S]*?)\s*```$/i);
   if (fenced) html = fenced[1].trim();
 
   const documentStart = html.search(/<!doctype html>|<html[\s>]/i);
   if (documentStart > 0) html = html.slice(documentStart);
 
-  if (!/<html[\s>]/i.test(html) || !/<body[\s>]/i.test(html)) {
-    throw new Error("완전한 HTML 문서가 필요합니다. html과 body 태그를 포함해 주세요.");
+  if (
+    !/<html[\s>]/i.test(html) ||
+    !/<body[\s>]/i.test(html) ||
+    !/<\/body>/i.test(html) ||
+    !/<\/html>/i.test(html)
+  ) {
+    throw new Error(
+      "완전한 HTML 문서가 필요합니다. html과 body의 시작·종료 태그를 포함해 주세요.",
+    );
   }
 
-  return sanitizeGeneratedHtml(html);
+  const sanitized = sanitizeGeneratedHtml(html);
+  const specs = extractHtmlScreenSpecs(sanitized);
+  const allSpecIds = Array.from(
+    sanitized.matchAll(
+      /\bdata-spec-id\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+    ),
+    (match) => match[1] ?? match[2] ?? "",
+  );
+
+  if (allSpecIds.some((id) => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))) {
+    throw new Error("data-spec-id는 영문 소문자 kebab-case로 작성해야 합니다.");
+  }
+  if (new Set(allSpecIds).size !== allSpecIds.length) {
+    throw new Error("중복된 data-spec-id가 있습니다.");
+  }
+  if (allSpecIds.length && specs.length !== allSpecIds.length) {
+    throw new Error("기능 명세 속성을 읽을 수 없는 HTML 요소가 있습니다.");
+  }
+
+  return sanitized;
 }
 
 export function extractHtmlScreenSpecs(html: string): HtmlScreenSpec[] {

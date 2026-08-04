@@ -28,8 +28,8 @@ import { ComponentPanel } from "./ComponentPanel";
 import { LayoutSettingsDialog } from "./LayoutSettingsDialog";
 import { HtmlCodeDialog } from "./HtmlCodeDialog";
 import { HtmlSpecPanel } from "./HtmlSpecPanel";
-import { AiPromptDialog } from "./AiPromptDialog";
-import { buildScreenGenerationPrompt } from "@/lib/screen-ai-prompt";
+import { ScreenHistoryDialog } from "./ScreenHistoryDialog";
+import { AiChangeReviewDialog } from "./AiChangeReviewDialog";
 import { PromptInput } from "./PromptInput";
 import { ScreenDescription } from "./ScreenDescription";
 import { ScreenNavigator } from "./ScreenNavigator";
@@ -40,9 +40,35 @@ import {
   extractHtmlScreenSpecs,
   updateHtmlScreenSpec,
 } from "@/lib/html-screen";
+import {
+  canRedoScreen,
+  canUndoScreen,
+  recordHtmlVersion,
+  redoScreenHistory,
+  restoreScreenVersion,
+  undoScreenHistory,
+} from "@/lib/screen-history";
+import {
+  detectScreenRequestMode,
+  type ScreenRequestMode,
+} from "@/lib/screen-request-mode";
 
 interface EditorLayoutProps {
   projectId: string;
+}
+
+interface PendingAiChange {
+  screen: ScreenDocument;
+  request: string;
+  html: string;
+  operation: ScreenRequestMode;
+  patch: {
+    targetSpecId: string;
+    targetName: string;
+    summary?: string;
+  } | null;
+  summary: string;
+  knowledgeSources: string[];
 }
 
 function updateScreenNode(
@@ -61,6 +87,12 @@ function updateScreenNode(
   };
 }
 
+function isImmediateUndoRequest(request: string): boolean {
+  return /^(방금|직전|마지막)\s*(수정|변경|작업)?을?\s*(취소|되돌려|되돌리기)(?:해줘|해주세요)?[.!?]?$/.test(
+    request.trim(),
+  );
+}
+
 export function EditorLayout({ projectId }: EditorLayoutProps) {
   const [prompt, setPrompt] = useState("");
   const projects = useSyncExternalStore(
@@ -76,15 +108,124 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
     loginScreen;
   const [selectedComponentId, setSelectedComponentId] =
     useState("login-button");
-  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [isLayoutSettingsOpen, setIsLayoutSettingsOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isHtmlCodeOpen, setIsHtmlCodeOpen] = useState(false);
-  const [aiRequestPrompt, setAiRequestPrompt] = useState("");
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState("");
+  const [selectedUdcIds, setSelectedUdcIds] = useState<string[]>([]);
+  const [pendingAiChange, setPendingAiChange] =
+    useState<PendingAiChange | null>(null);
+  const requestMode = detectScreenRequestMode(prompt, screen);
+  const lastConversationTurn = screen.conversation?.at(-1);
 
-  function handleSubmit() {
-    if (!prompt.trim()) return;
-    setAiRequestPrompt(buildScreenGenerationPrompt(prompt, screen));
+  async function handleSubmit() {
+    const request = prompt.trim();
+    if (!request || isGenerating) return;
+
+    if (isImmediateUndoRequest(request)) {
+      const previousScreen = undoScreenHistory(screen);
+      if (!previousScreen) {
+        setGenerationError("되돌릴 수 있는 직전 변경이 없습니다.");
+        return;
+      }
+      persistScreen({
+        ...previousScreen,
+        conversation: screen.conversation?.slice(0, -1),
+      });
+      setSelectedComponentId(
+        extractHtmlScreenSpecs(previousScreen.html ?? "")[0]?.id ?? "",
+      );
+      setPrompt("");
+      setGenerationError("");
+      return;
+    }
+
+    setIsGenerating(true);
+    setGenerationError("");
+    const aiRequest = selectedUdcIds.length
+      ? `${request}\n\n필수 UDC: ${selectedUdcIds
+          .map((id) => `@${id}`)
+          .join(" ")}`
+      : request;
+
+    try {
+      const response = await fetch("/api/ai/screens", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ request: aiRequest, screen }),
+      });
+      const result = (await response.json()) as {
+        html?: string;
+        error?: string;
+        operation?: ScreenRequestMode;
+        patch?: PendingAiChange["patch"];
+        summary?: string;
+        knowledgeSources?: string[];
+      };
+
+      if (!response.ok || !result.html) {
+        throw new Error(result.error || "화면을 생성하지 못했습니다.");
+      }
+
+      setPendingAiChange({
+        screen,
+        request,
+        html: result.html,
+        operation: result.operation ?? requestMode,
+        patch: result.patch ?? null,
+        summary:
+          result.summary ??
+          (result.operation === "create"
+            ? "새 화면을 생성했습니다."
+            : "화면을 수정했습니다."),
+        knowledgeSources: result.knowledgeSources ?? [],
+      });
+    } catch (error) {
+      setGenerationError(
+        error instanceof Error
+          ? error.message
+          : "화면 생성 중 알 수 없는 오류가 발생했습니다.",
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  }
+
+  function applyPendingAiChange() {
+    if (!pendingAiChange) return;
+
+    const updatedScreen = recordHtmlVersion(
+      pendingAiChange.screen,
+      pendingAiChange.html,
+      pendingAiChange.operation === "update"
+        ? "Gemini 화면 수정"
+        : "Gemini 화면 생성",
+      pendingAiChange.request,
+    );
+    const conversation = [
+      ...(pendingAiChange.screen.conversation ?? []).slice(-29),
+      {
+        id: crypto.randomUUID(),
+        request: pendingAiChange.request,
+        operation: pendingAiChange.operation,
+        targetSpecId: pendingAiChange.patch?.targetSpecId,
+        targetName: pendingAiChange.patch?.targetName,
+        summary: pendingAiChange.summary,
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    persistScreen({ ...updatedScreen, conversation });
+    setActiveScreenId(pendingAiChange.screen.id);
+    setSelectedComponentId(
+      pendingAiChange.patch?.targetSpecId ??
+        extractHtmlScreenSpecs(pendingAiChange.html)[0]?.id ??
+        "",
+    );
+    setPrompt("");
+    setSelectedUdcIds([]);
+    setPendingAiChange(null);
   }
 
   function updateComponent(
@@ -185,9 +326,7 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
   }
 
   function persistScreen(nextScreen: ScreenDocument) {
-    if (project && updateProjectScreen(project.id, nextScreen)) {
-      setLastSavedAt(new Date());
-    }
+    if (project) updateProjectScreen(project.id, nextScreen);
   }
 
   function selectScreen(screenId: string) {
@@ -243,8 +382,20 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
     }
   }
 
+  function moveHistory(direction: "undo" | "redo") {
+    const nextScreen =
+      direction === "undo"
+        ? undoScreenHistory(screen)
+        : redoScreenHistory(screen);
+    if (!nextScreen) return;
+    persistScreen(nextScreen);
+    setSelectedComponentId(
+      extractHtmlScreenSpecs(nextScreen.html ?? "")[0]?.id ?? "",
+    );
+  }
+
   return (
-    <main className="min-h-screen bg-[#f4f5f7]">
+    <main className="bg-[#f4f5f7]">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-5 sm:px-8">
           <div className="flex items-center gap-3">
@@ -268,6 +419,35 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {screen.renderMode === "html" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => moveHistory("undo")}
+                  disabled={!canUndoScreen(screen)}
+                  aria-label="실행 취소"
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  ↶
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveHistory("redo")}
+                  disabled={!canRedoScreen(screen)}
+                  aria-label="다시 실행"
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  ↷
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsHistoryOpen(true)}
+                  className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                >
+                  변경 이력
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={() => setIsHtmlCodeOpen(true)}
@@ -299,15 +479,27 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1600px] items-start gap-5 px-5 py-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="lg:col-span-2">
+      <div className="grid w-full items-start gap-4 px-5 py-4 sm:px-8 lg:h-[calc(100dvh-65px)] lg:grid-cols-[220px_minmax(0,1fr)_420px] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:items-stretch lg:overflow-hidden xl:px-10">
+        <div className="lg:col-span-3">
           <PromptInput
             prompt={prompt}
             onPromptChange={setPrompt}
             onSubmit={handleSubmit}
+            isSubmitting={isGenerating}
+            error={generationError}
+            requestMode={requestMode}
+            conversationHint={
+              lastConversationTurn
+                ? lastConversationTurn.targetName
+                  ? `직전 대상: ${lastConversationTurn.targetName}`
+                  : `직전 요청: ${lastConversationTurn.request}`
+                : undefined
+            }
+            selectedUdcIds={selectedUdcIds}
+            onSelectedUdcIdsChange={setSelectedUdcIds}
           />
         </div>
-        <div className="lg:col-span-2">
+        <div>
           <ScreenNavigator
             screens={project?.screens ?? [loginScreen]}
             activeScreenId={screen.id}
@@ -345,10 +537,9 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
             onUpdateDocumentation={updateComponentDocumentation}
           />
         )}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 lg:col-start-1">
           <ScreenDescription
             description={screen.description}
-            lastSavedAt={lastSavedAt}
             onChange={(description) =>
               persistScreen({ ...screen, description })
             }
@@ -378,20 +569,56 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
             createBlankScreenHtml(screen.title, screen.layout.canvasMode)
           }
           onApply={(html) => {
-            persistScreen({ ...screen, renderMode: "html", html });
+            persistScreen(
+              recordHtmlVersion(
+                screen,
+                html,
+                prompt.trim() ? "AI 화면 적용" : "HTML 직접 편집",
+                prompt.trim() || undefined,
+              ),
+            );
             setSelectedComponentId(extractHtmlScreenSpecs(html)[0]?.id ?? "");
           }}
           onClose={() => setIsHtmlCodeOpen(false)}
         />
       )}
 
-      {aiRequestPrompt && (
-        <AiPromptDialog
-          prompt={aiRequestPrompt}
-          onOpenHtml={() => setIsHtmlCodeOpen(true)}
-          onClose={() => setAiRequestPrompt("")}
+      {isHistoryOpen && (
+        <ScreenHistoryDialog
+          screen={screen}
+          onRestore={(index) => {
+            const nextScreen = restoreScreenVersion(screen, index);
+            if (!nextScreen) return;
+            persistScreen(nextScreen);
+            setSelectedComponentId(
+              extractHtmlScreenSpecs(nextScreen.html ?? "")[0]?.id ?? "",
+            );
+            setIsHistoryOpen(false);
+          }}
+          onClose={() => setIsHistoryOpen(false)}
         />
       )}
+
+      {pendingAiChange && (
+        <AiChangeReviewDialog
+          screenTitle={pendingAiChange.screen.title}
+          beforeHtml={
+            pendingAiChange.screen.html ??
+            createBlankScreenHtml(
+              pendingAiChange.screen.title,
+              pendingAiChange.screen.layout.canvasMode,
+            )
+          }
+          afterHtml={pendingAiChange.html}
+          operation={pendingAiChange.operation}
+          patch={pendingAiChange.patch}
+          summary={pendingAiChange.summary}
+          knowledgeSources={pendingAiChange.knowledgeSources}
+          onApply={applyPendingAiChange}
+          onClose={() => setPendingAiChange(null)}
+        />
+      )}
+
     </main>
   );
 }
