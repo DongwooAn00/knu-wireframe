@@ -38,6 +38,7 @@ import { ExportDialog } from "@/components/export/ExportDialog";
 import {
   createBlankScreenHtml,
   extractHtmlScreenSpecs,
+  updateHtmlScreenElement,
   updateHtmlScreenSpec,
 } from "@/lib/html-screen";
 import {
@@ -522,6 +523,17 @@ export function EditorLayout({ projectId }: EditorLayoutProps) {
               persistScreen({
                 ...screen,
                 html: updateHtmlScreenSpec(screen.html ?? "", id, field, value),
+              })
+            }
+            onUpdateElement={(id, field, value) =>
+              persistScreen({
+                ...screen,
+                html: updateHtmlScreenElement(
+                  screen.html ?? "",
+                  id,
+                  field,
+                  value,
+                ),
               })
             }
           />

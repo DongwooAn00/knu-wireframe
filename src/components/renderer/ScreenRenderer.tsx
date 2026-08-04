@@ -42,6 +42,51 @@ export function ScreenRenderer({
     selectedElement?.setAttribute("data-preview-selected", "");
   }, [selectedComponentId]);
 
+  const syncComponentNumberBadges = useCallback(() => {
+    const document = iframeRef.current?.contentDocument;
+    const frameWindow = iframeRef.current?.contentWindow;
+    if (!document || !frameWindow) return;
+
+    document
+      .querySelectorAll("[data-preview-number-badge]")
+      .forEach((badge) => badge.remove());
+    if (!showComponentNumbers || !componentNumbers) return;
+
+    document.querySelectorAll<HTMLElement>("[data-spec-id]").forEach((element) => {
+      const specId = element.getAttribute("data-spec-id");
+      const number = specId ? componentNumbers[specId] : undefined;
+      if (!number) return;
+
+      const rect = element.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const badge = document.createElement("span");
+      badge.setAttribute("data-preview-number-badge", "");
+      badge.textContent = String(number);
+      Object.assign(badge.style, {
+        position: "absolute",
+        left: `${Math.max(2, rect.left + frameWindow.scrollX - 10)}px`,
+        top: `${Math.max(2, rect.top + frameWindow.scrollY - 10)}px`,
+        zIndex: "2147483647",
+        display: "grid",
+        width: "24px",
+        height: "24px",
+        placeItems: "center",
+        border: "2px solid #ffffff",
+        borderRadius: "999px",
+        color: "#ffffff",
+        background: "#2563eb",
+        boxShadow: "0 2px 6px rgba(15, 23, 42, 0.24)",
+        fontFamily: "Arial, sans-serif",
+        fontSize: "11px",
+        fontWeight: "700",
+        lineHeight: "1",
+        pointerEvents: "none",
+      });
+      document.body.appendChild(badge);
+    });
+  }, [componentNumbers, showComponentNumbers]);
+
   function connectHtmlPreview() {
     const document = iframeRef.current?.contentDocument;
     if (!document) return;
@@ -73,11 +118,16 @@ export function ScreenRenderer({
     document.addEventListener("click", blockInteraction, true);
     document.addEventListener("submit", blockSubmit, true);
     syncSelectedElement();
+    syncComponentNumberBadges();
   }
 
   useEffect(() => {
     syncSelectedElement();
   }, [syncSelectedElement]);
+
+  useEffect(() => {
+    syncComponentNumberBadges();
+  }, [syncComponentNumberBadges]);
 
   if (screen.renderMode === "html" && screen.html) {
     return (

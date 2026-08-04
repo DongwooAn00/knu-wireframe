@@ -3,6 +3,9 @@
 import { useMemo } from "react";
 import {
   extractHtmlScreenSpecs,
+  getHtmlElementEditableValues,
+  type HtmlElementEditableValues,
+  type HtmlElementEditField,
   type HtmlScreenSpec,
 } from "@/lib/html-screen";
 
@@ -15,6 +18,11 @@ interface HtmlSpecPanelProps {
     field: "name" | "purpose" | "action" | "validation",
     value: string,
   ) => void;
+  onUpdateElement: (
+    id: string,
+    field: HtmlElementEditField,
+    value: string,
+  ) => void;
 }
 
 export function HtmlSpecPanel({
@@ -22,9 +30,15 @@ export function HtmlSpecPanel({
   selectedSpecId,
   onSelectSpec,
   onUpdateSpec,
+  onUpdateElement,
 }: HtmlSpecPanelProps) {
   const specs = useMemo(() => extractHtmlScreenSpecs(html), [html]);
   const selected = specs.find(({ id }) => id === selectedSpecId) ?? specs[0];
+  const elementValues = useMemo(
+    () =>
+      selected ? getHtmlElementEditableValues(html, selected.id) : null,
+    [html, selected],
+  );
 
   return (
     <aside className="flex h-[520px] min-h-0 flex-col overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:row-span-2 lg:h-full lg:self-stretch">
@@ -71,12 +85,22 @@ export function HtmlSpecPanel({
 
       <div className="shrink-0 p-5">
         {selected ? (
-          <SpecFields
-            spec={selected}
-            onChange={(field, value) =>
-              onUpdateSpec(selected.id, field, value)
-            }
-          />
+          <div className="space-y-6">
+            {elementValues && (
+              <ElementFields
+                values={elementValues}
+                onChange={(field, value) =>
+                  onUpdateElement(selected.id, field, value)
+                }
+              />
+            )}
+            <SpecFields
+              spec={selected}
+              onChange={(field, value) =>
+                onUpdateSpec(selected.id, field, value)
+              }
+            />
+          </div>
         ) : (
           <div className="grid min-h-32 place-items-center text-xs text-slate-400">
             편집할 기능을 선택해 주세요.
@@ -84,6 +108,43 @@ export function HtmlSpecPanel({
         )}
       </div>
     </aside>
+  );
+}
+
+function ElementFields({
+  values,
+  onChange,
+}: {
+  values: HtmlElementEditableValues;
+  onChange: (field: HtmlElementEditField, value: string) => void;
+}) {
+  return (
+    <section className="rounded-xl border border-blue-100 bg-blue-50/40 p-4">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <h3 className="text-xs font-bold text-slate-700">화면 라벨 편집</h3>
+          <p className="mt-1 text-[11px] text-slate-400">
+            미리보기에 표시되는 문구를 직접 수정합니다.
+          </p>
+        </div>
+        <code className="rounded bg-white px-2 py-1 text-[10px] text-slate-400">
+          {values.tagName}
+        </code>
+      </div>
+
+      {values.label !== undefined && values.labelField ? (
+        <TextField
+          label="화면 표시 라벨"
+          value={values.label}
+          onChange={(value) => onChange(values.labelField!, value)}
+        />
+      ) : (
+        <p className="rounded-lg bg-white px-3 py-2 text-[11px] leading-5 text-slate-400">
+          아이콘이나 여러 하위 요소가 포함된 복잡한 HTML은 구조 보호를 위해
+          라벨 직접 편집을 제공하지 않습니다.
+        </p>
+      )}
+    </section>
   );
 }
 

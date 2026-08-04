@@ -80,6 +80,27 @@ export function ExportDialog({ project, onClose }: ExportDialogProps) {
     const { toPng } = await import("html-to-image");
     await document.fonts.ready;
 
+    const previewFrames = Array.from(
+      document.querySelectorAll<HTMLIFrameElement>(
+        "[data-export-slide] [data-html-preview-frame]",
+      ),
+    );
+    await Promise.all(
+      previewFrames.map(
+        (frame) =>
+          new Promise<void>((resolve) => {
+            if (frame.contentDocument?.readyState === "complete") {
+              resolve();
+              return;
+            }
+            frame.addEventListener("load", () => resolve(), { once: true });
+          }),
+      ),
+    );
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+
     const nodes = Array.from(
       document.querySelectorAll<HTMLElement>("[data-export-slide]"),
     );

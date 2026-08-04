@@ -9,6 +9,14 @@ export interface HtmlScreenSpec {
   tagName: string;
 }
 
+export type HtmlElementEditField = "text" | "label";
+
+export interface HtmlElementEditableValues {
+  tagName: string;
+  label?: string;
+  labelField?: HtmlElementEditField;
+}
+
 export function createBlankScreenHtml(
   title: string,
   canvasMode: ScreenCanvasMode,
@@ -234,6 +242,90 @@ export function updateHtmlScreenSpec(
 
   element.setAttribute(`data-spec-${field}`, value);
   return `<!doctype html>\n${document.documentElement.outerHTML}`;
+}
+
+export function getHtmlElementEditableValues(
+  html: string,
+  specId: string,
+): HtmlElementEditableValues | null {
+  const document = new DOMParser().parseFromString(html, "text/html");
+  const element = findSpecElement(document, specId);
+  if (!(element instanceof HTMLElement)) return null;
+
+  const tagName = element.tagName.toLowerCase();
+  const canEditText =
+    [
+      "button",
+      "a",
+      "label",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "p",
+      "span",
+      "th",
+      "td",
+      "option",
+    ].includes(tagName) && element.children.length === 0;
+  const elementId = element.getAttribute("id");
+  const label = elementId
+    ? Array.from(document.querySelectorAll("label[for]")).find(
+        (candidate) => candidate.getAttribute("for") === elementId,
+      )
+    : null;
+
+  const linkedLabel =
+    label && label.children.length === 0
+      ? label.textContent?.trim() ?? ""
+      : undefined;
+  const elementText = canEditText ? element.textContent?.trim() ?? "" : undefined;
+
+  return {
+    tagName,
+    label: elementText ?? linkedLabel,
+    labelField:
+      elementText !== undefined
+        ? "text"
+        : linkedLabel !== undefined
+          ? "label"
+          : undefined,
+  };
+}
+
+export function updateHtmlScreenElement(
+  html: string,
+  specId: string,
+  field: HtmlElementEditField,
+  value: string,
+): string {
+  const document = new DOMParser().parseFromString(html, "text/html");
+  const element = findSpecElement(document, specId);
+  if (!(element instanceof HTMLElement)) return html;
+
+  if (field === "text") {
+    if (element.children.length > 0) return html;
+    element.textContent = value;
+  } else if (field === "label") {
+    const elementId = element.getAttribute("id");
+    const label = elementId
+      ? Array.from(document.querySelectorAll("label[for]")).find(
+          (candidate) => candidate.getAttribute("for") === elementId,
+        )
+      : null;
+    if (!(label instanceof HTMLElement) || label.children.length > 0) return html;
+    label.textContent = value;
+  }
+
+  return `<!doctype html>\n${document.documentElement.outerHTML}`;
+}
+
+function findSpecElement(document: Document, specId: string): Element | null {
+  return Array.from(document.querySelectorAll("[data-spec-id]")).find(
+    (candidate) => candidate.getAttribute("data-spec-id") === specId,
+  ) ?? null;
 }
 
 function parseAttributes(source: string): Record<string, string> {
